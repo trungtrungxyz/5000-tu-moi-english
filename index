@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VocabMaster 5000 - Từ Vựng Giao Tiếp Tiếng Anh Phổ Thông</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono for IPA -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Blur effect for "Hide Meaning" self-test mode */
+        .blur-meaning {
+            filter: blur(6px);
+            user-select: none;
+            transition: filter 0.2s ease;
+            cursor: pointer;
+        }
+        .blur-meaning:hover, .blur-meaning.revealed {
+            filter: blur(0);
+            user-select: auto;
+        }
+
+        /* Audio playing pulse animation */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.5); }
+            70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(79, 70, 229, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(79, 70, 229, 0); }
+        }
+        .speaking-active {
+            animation: pulse-ring 1.2s infinite;
+            background-color: #4f46e5 !important;
+            color: white !important;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Top Navigation & Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between py-4 gap-4">
+                <!-- Logo & Title -->
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-200">
+                            <i data-lucide="book-open-check" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">VocabMaster <span class="text-indigo-600">5000</span></h1>
+                                <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">Giao tiếp thực tế</span>
+                            </div>
+                            <p class="text-xs text-slate-500">Hệ thống từ vựng giao tiếp tiếng Anh kèm IPA, phát âm & ví dụ</p>
+                        </div>
+                    </div>
+
+                    <!-- Mobile Quick Speed Toggle -->
+                    <button id="mobile-speed-btn" onclick="toggleSpeechRate()" class="md:hidden flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold border border-slate-200">
+                        <i data-lucide="gauge" class="w-3.5 h-3.5 text-indigo-600"></i>
+                        <span class="speed-label">1.0x</span>
+                    </button>
+                </div>
+
+                <!-- Right Controls: Progress & Global Actions -->
+                <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                    <!-- Learning Progress Pill -->
+                    <div class="flex items-center gap-3 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 flex-1 sm:flex-initial">
+                        <div class="flex-1 sm:w-32">
+                            <div class="flex justify-between text-xs font-semibold mb-1">
+                                <span class="text-slate-600">Đã thuộc</span>
+                                <span id="progress-text" class="text-indigo-600">0 / 0</span>
+                            </div>
+                            <div class="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
+                                <div id="progress-bar" class="bg-indigo-600 h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Speech Speed Toggle (Desktop) -->
+                    <button onclick="toggleSpeechRate()" title="Chuyển đổi tốc độ đọc phát âm" class="hidden md:flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium border border-slate-200 transition shadow-xs">
+                        <i data-lucide="volume-2" class="w-4 h-4 text-indigo-600"></i>
+                        <span>Tốc độ: <strong class="speed-label text-indigo-600">1.0x (Chuẩn)</strong></span>
+                    </button>
+
+                    <!-- Export CSV Button -->
+                    <button onclick="exportToCSV()" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition shadow-xs cursor-pointer">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span>Xuất Excel / CSV</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Level Tabs (4 Core Communication Levels) -->
+        <section aria-label="Cấp độ từ vựng">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                <button onclick="setLevelFilter('ALL')" id="tab-ALL" class="level-tab active text-left p-3.5 rounded-xl border transition-all flex flex-col justify-between bg-indigo-600 text-white border-indigo-600 shadow-sm">
+                    <div class="flex items-center justify-between w-full mb-1">
+                        <span class="text-xs font-bold uppercase tracking-wider opacity-90">Toàn bộ kho từ</span>
+                        <span id="count-ALL" class="text-xs font-bold px-2 py-0.5 rounded-full bg-white/20">0</span>
+                    </div>
+                    <div class="font-bold text-sm">Tất cả cấp độ</div>
+                </button>
+
+                <button onclick="setLevelFilter('1')" id="tab-1" class="level-tab text-left p-3.5 rounded-xl border bg-white hover:bg-slate-50 text-slate-700 border-slate-200 transition-all flex flex-col justify-between">
+                    <div class="flex items-center justify-between w-full mb-1">
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Cấp độ 1 (Top 1000)</span>
+                        <span id="count-1" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0</span>
+                    </div>
+                    <div class="font-bold text-sm text-slate-900">Giao tiếp sinh tồn & nền tảng</div>
+                </button>
+
+                <button onclick="setLevelFilter('2')" id="tab-2" class="level-tab text-left p-3.5 rounded-xl border bg-white hover:bg-slate-50 text-slate-700 border-slate-200 transition-all flex flex-col justify-between">
+                    <div class="flex items-center justify-between w-full mb-1">
+                        <span class="text-xs font-bold uppercase tracking-wider text-sky-600">Cấp độ 2 (1001–2500)</span>
+                        <span id="count-2" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0</span>
+                    </div>
+                    <div class="font-bold text-sm text-slate-900">Đời sống & Cảm xúc</div>
+                </button>
+
+                <button onclick="setLevelFilter('3')" id="tab-3" class="level-tab text-left p-3.5 rounded-xl border bg-white hover:bg-slate-50 text-slate-700 border-slate-200 transition-all flex flex-col justify-between">
+                    <div class="flex items-center justify-between w-full mb-1">
+                        <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Cấp độ 3 (2501–4000)</span>
+                        <span id="count-3" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0</span>
+                    </div>
+                    <div class="font-bold text-sm text-slate-900">Công việc & Thảo luận</div>
+                </button>
+
+                <button onclick="setLevelFilter('4')" id="tab-4" class="level-tab text-left p-3.5 rounded-xl border bg-white hover:bg-slate-50 text-slate-700 border-slate-200 transition-all flex flex-col justify-between">
+                    <div class="flex items-center justify-between w-full mb-1">
+                        <span class="text-xs font-bold uppercase tracking-wider text-purple-600">Cấp độ 4 (4001–5000)</span>
+                        <span id="count-4" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0</span>
+                    </div>
+                    <div class="font-bold text-sm text-slate-900">Sắc thái & Cụm từ tự nhiên</div>
+                </button>
+            </div>
+        </section>
+
+        <!-- Control Toolbar: Search, Filters, AI Generator, View Modes -->
+        <section class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+            <div class="flex flex-col lg:flex-row gap-3">
+                <!-- Search Input -->
+                <div class="relative flex-1">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="search-input" oninput="applyFilters()" placeholder="Tìm từ tiếng Anh, phiên âm hoặc nghĩa tiếng Việt..." class="w-full pl-10 pr-9 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+                    <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Topic Filter Dropdown -->
+                <div class="flex flex-wrap sm:flex-nowrap gap-2.5">
+                    <select id="topic-filter" onchange="applyFilters()" class="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+                        <option value="ALL">Tất cả chủ đề</option>
+                    </select>
+
+                    <!-- Status Filter Dropdown -->
+                    <select id="status-filter" onchange="applyFilters()" class="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+                        <option value="ALL">Trạng thái: Tất cả</option>
+                        <option value="UNLEARNED">Chưa thuộc</option>
+                        <option value="LEARNED">Đã thuộc</option>
+                        <option value="FAVORITE">Yêu thích ★</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Secondary Toolbar: AI Expand Button + Study Tools + View Switcher -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-slate-100">
+                <!-- AI Vocabulary Expansion -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="generate-ai-btn" onclick="openAiModal()" class="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        <span>Tạo thêm 20 từ vựng mới (AI)</span>
+                    </button>
+                    <span class="text-xs text-slate-500 hidden xl:inline">Mở rộng không giới hạn kho từ hướng tới 5.000 từ</span>
+                </div>
+
+                <!-- View & Self-Test Controls -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- Hide Meaning Toggle -->
+                    <button id="toggle-blur-btn" onclick="toggleHideMeaning()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-medium transition cursor-pointer">
+                        <i data-lucide="eye-off" id="blur-icon" class="w-4 h-4 text-slate-500"></i>
+                        <span id="blur-text">Ẩn nghĩa tiếng Việt</span>
+                    </button>
+
+                    <!-- View Switcher: Table vs Flashcard Grid -->
+                    <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                        <button id="view-table-btn" onclick="setViewMode('table')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-indigo-600 shadow-xs transition cursor-pointer">
+                            <i data-lucide="list" class="w-4 h-4"></i>
+                            <span>Danh sách</span>
+                        </button>
+                        <button id="view-grid-btn" onclick="setViewMode('grid')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                            <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                            <span>Thẻ học</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Results Info Bar -->
+        <div class="flex items-center justify-between text-xs sm:text-sm text-slate-500 px-1">
+            <div>Hiển thị <strong id="showing-count" class="text-slate-800">0</strong> từ vựng phù hợp</div>
+            <div id="blur-hint" class="hidden text-indigo-600 font-medium flex items-center gap-1">
+                <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                <span>Di chuột hoặc chạm vào vùng mờ để xem nghĩa</span>
+            </div>
+        </div>
+
+        <!-- TABLE VIEW CONTAINER -->
+        <section id="table-view" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50/80 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
+                            <th class="py-3.5 px-3 text-center w-12">#</th>
+                            <th class="py-3.5 px-4 min-w-[200px]">Từ vựng & Phiên âm</th>
+                            <th class="py-3.5 px-4 min-w-[200px]">Nghĩa tiếng Việt</th>
+                            <th class="py-3.5 px-4 min-w-[320px]">Câu ví dụ giao tiếp</th>
+                            <th class="py-3.5 px-4 text-center w-28">Ghi nhớ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="vocab-table-body" class="divide-y divide-slate-100 text-sm">
+                        <!-- Rows injected via JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- GRID / FLASHCARD VIEW CONTAINER -->
+        <section id="grid-view" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- Cards injected via JavaScript -->
+        </section>
+
+        <!-- EMPTY STATE -->
+        <div id="empty-state" class="hidden bg-white rounded-2xl border border-slate-200 p-12 text-center space-y-3">
+            <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                <i data-lucide="search-x" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-800">Không tìm thấy từ vựng nào</h3>
+            <p class="text-sm text-slate-500 max-w-md mx-auto">Thử thay đổi từ khóa tìm kiếm, đặt lại bộ lọc hoặc dùng tính năng AI để tạo thêm từ vựng mới cho chủ đề này.</p>
+            <button onclick="resetAllFilters()" class="px-4 py-2 rounded-xl bg-indigo-50 text-indigo-600 hover:bg-indigo-100 text-sm font-semibold transition">
+                Đặt lại bộ lọc
+            </button>
+        </div>
+
+        <!-- Pagination Controls -->
+        <div id="pagination-bar" class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 pb-8">
+            <div class="flex items-center gap-2 text-sm text-slate-600">
+                <span>Số từ mỗi trang:</span>
+                <select id="page-size-select" onchange="changePageSize()" class="px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="25">25 từ</option>
+                    <option value="50" selected>50 từ</option>
+                    <option value="100">100 từ</option>
+                    <option value="500">Tất cả (500+)</option>
+                </select>
+            </div>
+
+            <div class="flex items-center gap-1.5" id="pagination-buttons">
+                <!-- Pagination buttons generated dynamically -->
+            </div>
+        </div>
+    </main>
+
+    <!-- AI Generation Modal -->
+    <div id="ai-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-5 animate-in fade-in zoom-in-95 duration-150">
+            <div class="flex items-start justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                        <i data-lucide="sparkles" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Tạo thêm 20 từ vựng bằng AI</h2>
+                        <p class="text-xs text-slate-500">Tự động biên soạn IPA, nghĩa & ví dụ chuẩn xác</p>
+                    </div>
+                </div>
+                <button onclick="closeAiModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Chọn cấp độ mục tiêu</label>
+                    <select id="ai-level-select" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="1">Cấp độ 1: Giao tiếp sinh tồn & nền tảng</option>
+                        <option value="2">Cấp độ 2: Đời sống & Cảm xúc</option>
+                        <option value="3">Cấp độ 3: Công việc & Thảo luận</option>
+                        <option value="4">Cấp độ 4: Sắc thái nâng cao & Cụm từ tự nhiên</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Chủ đề giao tiếp cụ thể (tùy chọn)</label>
+                    <input type="text" id="ai-topic-input" placeholder="VD: Phỏng vấn xin việc, Du lịch sân bay, Đặt đồ ăn, Đàm phán..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <div class="flex flex-wrap gap-1.5 mt-2">
+                        <button type="button" onclick="setAiTopic('Giao tiếp hàng ngày')" class="text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 transition">Hàng ngày</button>
+                        <button type="button" onclick="setAiTopic('Công sở & Họp hành')" class="text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 transition">Công sở</button>
+                        <button type="button" onclick="setAiTopic('Du lịch & Nhà hàng')" class="text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 transition">Du lịch</button>
+                        <button type="button" onclick="setAiTopic('Cảm xúc & Quan điểm')" class="text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 transition">Cảm xúc</button>
+                        <button type="button" onclick="setAiTopic('Thành ngữ & Cụm động từ')" class="text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 transition">Cụm từ tự nhiên</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="ai-loading-box" class="hidden bg-indigo-50 border border-indigo-100 rounded-xl p-3.5 flex items-center gap-3">
+                <div class="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin shrink-0"></div>
+                <div class="text-xs text-indigo-800 font-medium">
+                    Gemini AI đang tổng hợp 20 từ vựng mới kèm phiên âm IPA và ví dụ giao tiếp...
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2.5 pt-2">
+                <button onclick="closeAiModal()" id="ai-cancel-btn" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-sm font-semibold transition">Hủy</button>
+                <button onclick="generateMoreVocabulary()" id="ai-submit-btn" class="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    <span>Bắt đầu tạo 20 từ</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-5 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+            <div>
+                <strong class="text-slate-700">VocabMaster 5000</strong> — Công cụ luyện từ vựng giao tiếp tiếng Anh cốt lõi. Phát âm chuẩn Anh-Mỹ (en-US).
+            </div>
+            <div class="flex items-center gap-4">
+                <button onclick="resetProgressConfirm()" class="text-slate-400 hover:text-rose-600 transition underline">Đặt lại tiến độ học</button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Confirmation Modal (Custom replacement for confirm()) -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200 space-y-4">
+            <h3 class="text-base font-bold text-slate-900">Xác nhận đặt lại dữ liệu?</h3>
+            <p class="text-sm text-slate-600">Hành động này sẽ xóa trạng thái "Đã thuộc" và "Yêu thích" của bạn trên trình duyệt này.</p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold hover:bg-slate-50">Hủy</button>
+                <button onclick="executeResetProgress()" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700">Đặt lại</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================================
+        // 1. CURATED CORE COMMUNICATION VOCABULARY DATASET (160 High-Frequency Items)
+        // ============================================================================
+        const INITIAL_VOCABULARY = [
+            // --- LEVEL 1: GIAO TIẾP SINH TỒN & NỀN TẢNG (Top 1000) ---
+            { id: 1, word: "actually", pos: "adv", ipa: "/ˈæk.tʃu.ə.li/", meaning: "thực ra là, trên thực tế", level: "1", topic: "Phản hồi & Ý kiến", exEn: "Actually, I think we should leave a bit earlier.", exVi: "Thực ra thì tôi nghĩ chúng ta nên rời đi sớm hơn một chút." },
+            { id: 2, word: "basically", pos: "adv", ipa: "/ˈbeɪ.sɪ.kəl.i/", meaning: "về cơ bản, nói tóm lại", level: "1", topic: "Phản hồi & Ý kiến", exEn: "Basically, the plan is to finish everything by Friday.", exVi: "Về cơ bản, kế hoạch là hoàn thành mọi thứ trước thứ Sáu." },
+            { id: 3, word: "figure out", pos: "phrasal verb", ipa: "/ˈfɪɡ.jər aʊt/", meaning: "tìm ra cách giải quyết, hiểu ra", level: "1", topic: "Hành động cốt lõi", exEn: "Don't worry, we'll figure out a solution together.", exVi: "Đừng lo, chúng ta sẽ cùng nhau tìm ra giải pháp." },
+            { id: 4, word: "make sense", pos: "phrase", ipa: "/meɪk sens/", meaning: "có lý, hợp lý, dễ hiểu", level: "1", topic: "Phản hồi & Ý kiến", exEn: "Your explanation makes a lot of sense to me.", exVi: "Lời giải thích của bạn nghe rất có lý đối với tôi." },
+            { id: 5, word: "available", pos: "adj", ipa: "/əˈveɪ.lə.bəl/", meaning: "có sẵn, rảnh (thời gian)", level: "1", topic: "Thời gian & Lịch trình", exEn: "Are you available for a quick call tomorrow morning?", exVi: "Sáng mai bạn có rảnh để gọi điện nhanh một chút không?" },
+            { id: 6, word: "definitely", pos: "adv", ipa: "/ˈdef.ɪ.nət.li/", meaning: "chắc chắn rồi, hoàn toàn đúng", level: "1", topic: "Phản hồi & Ý kiến", exEn: "I will definitely let you know once I arrive.", exVi: "Tôi chắc chắn sẽ báo cho bạn biết ngay khi tôi tới nơi." },
+            { id: 7, word: "probably", pos: "adv", ipa: "/ˈprɒb.ə.bli/", meaning: "có lẽ, có khả năng cao", level: "1", topic: "Phản hồi & Ý kiến", exEn: "It's probably going to rain this afternoon.", exVi: "Chiều nay có lẽ trời sẽ mưa đấy." },
+            { id: 8, word: "honestly", pos: "adv", ipa: "/ˈɒn.ɪst.li/", meaning: "thành thật mà nói", level: "1", topic: "Phản hồi & Ý kiến", exEn: "Honestly, I have no idea what happened yesterday.", exVi: "Thành thật mà nói, tôi không biết chuyện gì đã xảy ra hôm qua." },
+            { id: 9, word: "pick up", pos: "phrasal verb", ipa: "/pɪk ʌp/", meaning: "đón (ai đó), nhặt lên, mua vội", level: "1", topic: "Đời sống hàng ngày", exEn: "Can you pick me up at the station around 6 PM?", exVi: "Bạn có thể đón tôi ở nhà ga lúc khoảng 6 giờ tối không?" },
+            { id: 10, word: "drop off", pos: "phrasal verb", ipa: "/drɒp ɒf/", meaning: "thả xuống (xe), giao đồ", level: "1", topic: "Đời sống hàng ngày", exEn: "I'll drop you off right in front of your office.", exVi: "Tôi sẽ cho bạn xuống ngay trước cửa văn phòng của bạn." },
+            { id: 11, word: "look forward to", pos: "phrase", ipa: "/lʊk ˈfɔː.wəd tuː/", meaning: "mong đợi, háo hức chờ đón", level: "1", topic: "Giao tiếp xã giao", exEn: "I'm really looking forward to meeting you in person.", exVi: "Tôi thực sự rất mong được gặp trực tiếp bạn." },
+            { id: 12, word: "keep in touch", pos: "phrase", ipa: "/kiːp ɪn tʌtʃ/", meaning: "giữ liên lạc", level: "1", topic: "Giao tiếp xã giao", exEn: "Thanks for everything! Let's keep in touch.", exVi: "Cảm ơn vì tất cả! Hãy giữ liên lạc nhé." },
+            { id: 13, word: "run out of", pos: "phrasal verb", ipa: "/rʌn aʊt əv/", meaning: "hết, cạn kiệt (cái gì đó)", level: "1", topic: "Đời sống hàng ngày", exEn: "We've run out of milk, so I need to go to the store.", exVi: "Chúng ta hết sữa rồi, nên tôi cần ra cửa hàng mua." },
+            { id: 14, word: "take care of", pos: "phrase", ipa: "/teɪk keər əv/", meaning: "chăm sóc, lo liệu, xử lý", level: "1", topic: "Hành động cốt lõi", exEn: "Don't stress about the tickets, I'll take care of it.", exVi: "Đừng căng thẳng chuyện vé, tôi sẽ lo liệu việc đó." },
+            { id: 15, word: "be used to", pos: "phrase", ipa: "/bi juːst tuː/", meaning: "quen với việc gì", level: "1", topic: "Thói quen & Đời sống", exEn: "I'm used to waking up early for work.", exVi: "Tôi đã quen với việc dậy sớm để đi làm rồi." },
+            { id: 16, word: "depend on", pos: "phrasal verb", ipa: "/dɪˈpend ɒn/", meaning: "tùy thuộc vào, phụ thuộc vào", level: "1", topic: "Phản hồi & Ý kiến", exEn: "Whether we go hiking depends on the weather.", exVi: "Việc chúng ta có đi leo núi hay không còn tùy thuộc vào thời tiết." },
+            { id: 17, word: "suggest", pos: "verb", ipa: "/səˈdʒest/", meaning: "đề xuất, gợi ý", level: "1", topic: "Phản hồi & Ý kiến", exEn: "What do you suggest we eat for dinner tonight?", exVi: "Bạn gợi ý tối nay chúng ta nên ăn món gì?" },
+            { id: 18, word: "recommend", pos: "verb", ipa: "/ˌrek.əˈmend/", meaning: "giới thiệu, khuyên dùng", level: "1", topic: "Mua sắm & Dịch vụ", exEn: "Could you recommend a good local restaurant nearby?", exVi: "Bạn có thể giới thiệu một nhà hàng địa phương ngon gần đây không?" },
+            { id: 19, word: "prefer", pos: "verb", ipa: "/prɪˈfɜːr/", meaning: "thích hơn, ưu tiên hơn", level: "1", topic: "Sở thích & Lựa chọn", exEn: "I prefer drinking tea rather than coffee in the evening.", exVi: "Vào buổi tối tôi thích uống trà hơn là cà phê." },
+            { id: 20, word: "realize", pos: "verb", ipa: "/ˈrɪə.laɪz/", meaning: "nhận ra, nhận thức được", level: "1", topic: "Tư duy & Nhận thức", exEn: "I didn't realize how late it was until I checked my phone.", exVi: "Tôi đã không nhận ra trời muộn thế nào cho đến khi xem điện thoại." },
+            { id: 21, word: "explain", pos: "verb", ipa: "/ɪkˈspleɪn/", meaning: "giải thích", level: "1", topic: "Giao tiếp cơ bản", exEn: "Can you explain the rules one more time?", exVi: "Bạn có thể giải thích lại luật chơi một lần nữa không?" },
+            { id: 22, word: "mention", pos: "verb", ipa: "/ˈmen.ʃən/", meaning: "đề cập, nhắc đến", level: "1", topic: "Giao tiếp cơ bản", exEn: "He mentioned that he might move to another city.", exVi: "Anh ấy có nhắc đến việc có thể sẽ chuyển sang thành phố khác." },
+            { id: 23, word: "promise", pos: "verb/noun", ipa: "/ˈprɒm.ɪs/", meaning: "hứa, lời hứa", level: "1", topic: "Giao tiếp xã giao", exEn: "I promise I won't tell anyone your secret.", exVi: "Tôi hứa sẽ không nói bí mật của bạn cho bất kỳ ai." },
+            { id: 24, word: "borrow", pos: "verb", ipa: "/ˈbɒr.əʊ/", meaning: "mượn (từ ai)", level: "1", topic: "Đời sống hàng ngày", exEn: "May I borrow your pen for a second?", exVi: "Tôi có thể mượn bút của bạn một giây được không?" },
+            { id: 25, word: "lend", pos: "verb", ipa: "/lend/", meaning: "cho mượn, cho vay", level: "1", topic: "Đời sống hàng ngày", exEn: "Could you lend me a hand with these heavy boxes?", exVi: "Bạn có thể giúp tôi một tay bê mấy chiếc hộp nặng này không?" },
+            { id: 26, word: "afford", pos: "verb", ipa: "/əˈfɔːd/", meaning: "đủ khả năng chi trả", level: "1", topic: "Mua sắm & Dịch vụ", exEn: "We can't afford to eat at fancy restaurants every day.", exVi: "Chúng tôi không đủ khả năng ăn ở nhà hàng sang trọng mỗi ngày." },
+            { id: 27, word: "receipt", pos: "noun", ipa: "/rɪˈsiːt/", meaning: "hóa đơn, biên lai", level: "1", topic: "Mua sắm & Dịch vụ", exEn: "Keep your receipt in case you want to exchange the item.", exVi: "Hãy giữ lại hóa đơn phòng trường hợp bạn muốn đổi hàng." },
+            { id: 28, word: "appointment", pos: "noun", ipa: "/əˈpɔɪnt.mənt/", meaning: "cuộc hẹn (bác sĩ, công việc)", level: "1", topic: "Thời gian & Lịch trình", exEn: "I have a dental appointment at 3 PM today.", exVi: "Hôm nay tôi có lịch hẹn khám răng lúc 3 giờ chiều." },
+            { id: 29, word: "convenient", pos: "adj", ipa: "/kənˈviː.ni.ənt/", meaning: "tiện lợi, thuận tiện", level: "1", topic: "Đời sống hàng ngày", exEn: "Living near the subway station is super convenient.", exVi: "Sống gần ga tàu điện ngầm cực kỳ tiện lợi." },
+            { id: 30, word: "crowded", pos: "adj", ipa: "/ˈkraʊ.dɪd/", meaning: "đông đúc", level: "1", topic: "Địa điểm & Di chuyển", exEn: "The shopping mall gets very crowded on weekends.", exVi: "Trung tâm thương mại trở nên rất đông đúc vào cuối tuần." },
+            { id: 31, word: "delay", pos: "verb/noun", ipa: "/dɪˈleɪ/", meaning: "trì hoãn, sự chậm trễ", level: "1", topic: "Địa điểm & Di chuyển", exEn: "Our flight was delayed by two hours due to bad weather.", exVi: "Chuyến bay của chúng tôi bị hoãn 2 tiếng do thời tiết xấu." },
+            { id: 32, word: "direction", pos: "noun", ipa: "/daɪˈrek.ʃən/", meaning: "phương hướng, chỉ đường", level: "1", topic: "Địa điểm & Di chuyển", exEn: "Excuse me, could you give me directions to the museum?", exVi: "Xin lỗi, bạn có thể chỉ đường cho tôi đến bảo tàng được không?" },
+            { id: 33, word: "familiar", pos: "adj", ipa: "/fəˈmɪl.i.ər/", meaning: "quen thuộc, quen biết", level: "1", topic: "Tư duy & Nhận thức", exEn: "His face looks familiar, but I can't remember his name.", exVi: "Khuôn mặt anh ấy trông quen lắm nhưng tôi không nhớ tên." },
+            { id: 34, word: "instead", pos: "adv", ipa: "/ɪnˈsted/", meaning: "thay vào đó", level: "1", topic: "Sở thích & Lựa chọn", exEn: "Let's stay home and cook instead of going out.", exVi: "Chúng ta hãy ở nhà nấu ăn thay vì đi ra ngoài nhé." },
+            { id: 35, word: "necessary", pos: "adj", ipa: "/ˈnes.ə.ser.i/", meaning: "cần thiết", level: "1", topic: "Phản hồi & Ý kiến", exEn: "Is it necessary to book a table in advance?", exVi: "Có cần thiết phải đặt bàn trước không?" },
+            { id: 36, word: "opportunity", pos: "noun", ipa: "/ˌɒp.əˈtʃuː.nə.ti/", meaning: "cơ hội", level: "1", topic: "Phát triển & Mục tiêu", exEn: "This trip is a great opportunity to practice speaking English.", exVi: "Chuyến đi này là cơ hội tuyệt vời để luyện nói tiếng Anh." },
+            { id: 37, word: "prepare", pos: "verb", ipa: "/prɪˈpeər/", meaning: "chuẩn bị", level: "1", topic: "Hành động cốt lõi", exEn: "I need some time to prepare for the presentation.", exVi: "Tôi cần một chút thời gian để chuẩn bị cho bài thuyết trình." },
+            { id: 38, word: "result", pos: "noun", ipa: "/rɪˈzʌlt/", meaning: "kết quả", level: "1", topic: "Tư duy & Nhận thức", exEn: "We are still waiting for the test results.", exVi: "Chúng tôi vẫn đang chờ kết quả xét nghiệm." },
+            { id: 39, word: "similar", pos: "adj", ipa: "/ˈsɪm.ɪ.lər/", meaning: "tương tự, giống nhau", level: "1", topic: "Mô tả & So sánh", exEn: "Our jackets are very similar in color and style.", exVi: "Áo khoác của chúng ta rất giống nhau về màu sắc và kiểu dáng." },
+            { id: 40, word: "various", pos: "adj", ipa: "/ˈveə.ri.əs/", meaning: "đa dạng, nhiều loại khác nhau", level: "1", topic: "Mô tả & So sánh", exEn: "The menu offers various options for vegetarians.", exVi: "Thực đơn có nhiều lựa chọn đa dạng cho người ăn chay." },
+
+            // --- LEVEL 2: ĐỜI SỐNG & CẢM XÚC (1001–2500) ---
+            { id: 41, word: "frustrated", pos: "adj", ipa: "/frʌsˈtreɪ.tɪd/", meaning: "bực bội, nản lòng (vì không như ý)", level: "2", topic: "Cảm xúc & Thái độ", exEn: "I get frustrated when the internet connection keeps dropping.", exVi: "Tôi thấy rất bực mình khi kết nối mạng cứ bị rớt liên tục." },
+            { id: 42, word: "relieved", pos: "adj", ipa: "/rɪˈliːvd/", meaning: "nhẹ nhõm, trút bỏ được lo âu", level: "2", topic: "Cảm xúc & Thái độ", exEn: "I was so relieved when I finally found my lost wallet.", exVi: "Tôi đã thở phào nhẹ nhõm khi cuối cùng cũng tìm thấy chiếc ví bị mất." },
+            { id: 43, word: "overwhelmed", pos: "adj", ipa: "/ˌəʊ.vəˈwelmd/", meaning: "choáng ngợp, quá tải", level: "2", topic: "Cảm xúc & Thái độ", exEn: "She felt overwhelmed by the amount of work on her first day.", exVi: "Cô ấy cảm thấy choáng ngợp trước khối lượng công việc trong ngày đầu tiên." },
+            { id: 44, word: "hesitant", pos: "adj", ipa: "/ˈhez.ɪ.tənt/", meaning: "do dự, lưỡng lự, ngập ngừng", level: "2", topic: "Cảm xúc & Thái độ", exEn: "He seemed hesitant to accept the offer right away.", exVi: "Anh ấy có vẻ lưỡng lự chưa muốn nhận lời đề nghị ngay lập tức." },
+            { id: 45, word: "curious", pos: "adj", ipa: "/ˈkjʊə.ri.əs/", meaning: "tò mò, ham hiểu biết", level: "2", topic: "Cảm xúc & Thái độ", exEn: "I'm curious to know how you managed to finish it so fast.", exVi: "Tôi tò mò muốn biết làm thế nào bạn xoay xở hoàn thành nó nhanh vậy." },
+            { id: 46, word: "grateful", pos: "adj", ipa: "/ˈɡreɪt.fəl/", meaning: "biết ơn, cảm kích", level: "2", topic: "Cảm xúc & Thái độ", exEn: "I'm really grateful for all your support during tough times.", exVi: "Tôi thực sự biết ơn tất cả sự hỗ trợ của bạn trong lúc khó khăn." },
+            { id: 47, word: "embarrassed", pos: "adj", ipa: "/ɪmˈbær.əst/", meaning: "xấu hổ, ngượng ngùng", level: "2", topic: "Cảm xúc & Thái độ", exEn: "I felt so embarrassed when I forgot her name at the party.", exVi: "Tôi thấy ngượng chín người khi quên mất tên cô ấy ở bữa tiệc." },
+            { id: 48, word: "disappointed", pos: "adj", ipa: "/ˌdɪs.əˈpɔɪn.tɪd/", meaning: "thất vọng", level: "2", topic: "Cảm xúc & Thái độ", exEn: "We were disappointed that the concert got canceled.", exVi: "Chúng tôi đã rất thất vọng vì buổi hòa nhạc bị hủy." },
+            { id: 49, word: "commute", pos: "verb/noun", ipa: "/kəˈmjuːt/", meaning: "di chuyển đi làm hàng ngày", level: "2", topic: "Thói quen & Đời sống", exEn: "My daily commute takes about 40 minutes by bus.", exVi: "Quãng đường đi làm hàng ngày của tôi mất khoảng 40 phút đi xe buýt." },
+            { id: 50, word: "routine", pos: "noun", ipa: "/ruːˈtiːn/", meaning: "thói quen sinh hoạt hàng ngày", level: "2", topic: "Thói quen & Đời sống", exEn: "Exercise has become an important part of my morning routine.", exVi: "Tập thể dục đã trở thành một phần quan trọng trong thói quen buổi sáng của tôi." },
+            { id: 51, word: "lifestyle", pos: "noun", ipa: "/ˈlaɪf.staɪl/", meaning: "lối sống, phong cách sống", level: "2", topic: "Thói quen & Đời sống", exEn: "He changed his diet to adopt a healthier lifestyle.", exVi: "Anh ấy thay đổi chế độ ăn để hướng tới một lối sống lành mạnh hơn." },
+            { id: 52, word: "exhausted", pos: "adj", ipa: "/ɪɡˈzɔː.stɪd/", meaning: "kiệt sức, mệt lử", level: "2", topic: "Sức khỏe & Thể chất", exEn: "After walking all day, we were completely exhausted.", exVi: "Sau khi đi bộ cả ngày, chúng tôi đã hoàn toàn kiệt sức." },
+            { id: 53, word: "symptom", pos: "noun", ipa: "/ˈsɪmp.təm/", meaning: "triệu chứng (bệnh)", level: "2", topic: "Sức khỏe & Thể chất", exEn: "A sore throat and fever are common symptoms of the flu.", exVi: "Đau họng và sốt là những triệu chứng phổ biến của bệnh cúm." },
+            { id: 54, word: "recover", pos: "verb", ipa: "/rɪˈkʌv.ər/", meaning: "hồi phục, bình phục", level: "2", topic: "Sức khỏe & Thể chất", exEn: "It took him a week to fully recover from the cold.", exVi: "Anh ấy mất một tuần để bình phục hoàn toàn sau trận cảm lạnh." },
+            { id: 55, word: "ingredient", pos: "noun", ipa: "/ɪnˈɡriː.di.ənt/", meaning: "nguyên liệu, thành phần", level: "2", topic: "Ẩm thực & Đời sống", exEn: "Fresh ingredients make a huge difference in cooking.", exVi: "Nguyên liệu tươi tạo nên sự khác biệt rất lớn trong nấu ăn." },
+            { id: 56, word: "allergic", pos: "adj", ipa: "/əˈlɜː.dʒɪk/", meaning: "bị dị ứng", level: "2", topic: "Sức khỏe & Thể chất", exEn: "Are you allergic to any medications or foods?", exVi: "Bạn có bị dị ứng với loại thuốc hay thực phẩm nào không?" },
+            { id: 57, word: "reasonable", pos: "adj", ipa: "/ˈriː.zən.ə.bəl/", meaning: "hợp lý, phải chăng (giá cả/ý kiến)", level: "2", topic: "Mua sắm & Dịch vụ", exEn: "The hotel room was clean and the price was very reasonable.", exVi: "Phòng khách sạn sạch sẽ và giá cả rất phải chăng." },
+            { id: 58, word: "bargain", pos: "noun/verb", ipa: "/ˈbɑː.ɡɪn/", meaning: "món hời, mặc cả", level: "2", topic: "Mua sắm & Dịch vụ", exEn: "I bought this coat on sale—it was a real bargain!", exVi: "Tôi mua chiếc áo khoác này lúc giảm giá — thực sự là một món hời!" },
+            { id: 59, word: "generous", pos: "adj", ipa: "/ˈdʒen.ər.əs/", meaning: "hào phóng, rộng lượng", level: "2", topic: "Tính cách & Con người", exEn: "It was very generous of you to pay for everyone's lunch.", exVi: "Bạn thật hào phóng khi trả tiền bữa trưa cho tất cả mọi người." },
+            { id: 60, word: "reliable", pos: "adj", ipa: "/rɪˈlaɪ.ə.bəl/", meaning: "đáng tin cậy", level: "2", topic: "Tính cách & Con người", exEn: "She is the most reliable person on our team.", exVi: "Cô ấy là người đáng tin cậy nhất trong nhóm của chúng tôi." },
+            { id: 61, word: "stubborn", pos: "adj", ipa: "/ˈstʌb.ən/", meaning: "bướng bỉnh, cứng đầu", level: "2", topic: "Tính cách & Con người", exEn: "He is too stubborn to admit when he makes a mistake.", exVi: "Anh ấy quá cứng đầu để thừa nhận mỗi khi mình mắc sai lầm." },
+            { id: 62, word: "sense of humor", pos: "phrase", ipa: "/sens əv ˈhjuː.mər/", meaning: "khiếu hài hước", level: "2", topic: "Tính cách & Con người", exEn: "I love hanging out with him because he has a great sense of humor.", exVi: "Tôi thích đi chơi với anh ấy vì anh ấy có khiếu hài hước tuyệt vời." },
+            { id: 63, word: "get along with", pos: "phrasal verb", ipa: "/ɡet əˈlɒŋ wɪð/", meaning: "hòa thuận, hợp nhau với ai", level: "2", topic: "Mối quan hệ xã hội", exEn: "Do you get along well with your new roommates?", exVi: "Bạn có sống hòa thuận với những người bạn cùng phòng mới không?" },
+            { id: 64, word: "catch up", pos: "phrasal verb", ipa: "/kætʃ ʌp/", meaning: "hàn huyên, cập nhật tình hình; đuổi kịp", level: "2", topic: "Mối quan hệ xã hội", exEn: "Let's grab coffee soon and catch up!", exVi: "Sớm đi uống cà phê và hàn huyên chuyện trò nhé!" },
+            { id: 65, word: "apologize", pos: "verb", ipa: "/əˈpɒl.ə.dʒaɪz/", meaning: "xin lỗi", level: "2", topic: "Mối quan hệ xã hội", exEn: "I want to apologize for replying to your message so late.", exVi: "Tôi muốn xin lỗi vì đã trả lời tin nhắn của bạn quá muộn." },
+            { id: 66, word: "forgive", pos: "verb", ipa: "/fəˈɡɪv/", meaning: "tha thứ", level: "2", topic: "Mối quan hệ xã hội", exEn: "It's sometimes hard to forgive, but it brings peace of mind.", exVi: "Đôi khi thật khó để tha thứ, nhưng điều đó mang lại sự bình yên trong tâm trí." },
+            { id: 67, word: "complain", pos: "verb", ipa: "/kəmˈpleɪn/", meaning: "phàn nàn, than phiền", level: "2", topic: "Giao tiếp cơ bản", exEn: "People often complain about the traffic during rush hour.", exVi: "Mọi người thường phàn nàn về giao thông vào giờ cao điểm." },
+            { id: 68, word: "atmosphere", pos: "noun", ipa: "/ˈæt.mə.sfɪər/", meaning: "bầu không khí (quán xá, buổi tiệc)", level: "2", topic: "Địa điểm & Di chuyển", exEn: "This café has a cozy and relaxing atmosphere.", exVi: "Quán cà phê này có bầu không khí ấm cúng và thư giãn." },
+            { id: 69, word: "accommodation", pos: "noun", ipa: "/əˌkɒm.əˈdeɪ.ʃən/", meaning: "chỗ ở, nơi lưu trú", level: "2", topic: "Du lịch & Trải nghiệm", exEn: "We booked our accommodation online two months ago.", exVi: "Chúng tôi đã đặt chỗ ở trực tuyến từ hai tháng trước." },
+            { id: 70, word: "itinerary", pos: "noun", ipa: "/aɪˈtɪn.ər.ər.i/", meaning: "lịch trình chuyến đi", level: "2", topic: "Du lịch & Trải nghiệm", exEn: "Let's review the travel itinerary before we pack.", exVi: "Hãy xem lại lịch trình chuyến đi trước khi chúng ta đóng gói hành lý." },
+            { id: 71, word: "souvenir", pos: "noun", ipa: "/ˌsuː.vənˈɪər/", meaning: "quà lưu niệm", level: "2", topic: "Du lịch & Trải nghiệm", exEn: "I bought some handmade souvenirs for my family.", exVi: "Tôi đã mua vài món quà lưu niệm thủ công cho gia đình." },
+            { id: 72, word: "occasionally", pos: "adv", ipa: "/əˈkeɪ.ʒən.əl.i/", meaning: "thỉnh thoảng, đôi khi", level: "2", topic: "Thời gian & Lịch trình", exEn: "I don't eat fast food regularly, just occasionally.", exVi: "Tôi không ăn đồ ăn nhanh thường xuyên, chỉ thỉnh thoảng thôi." },
+            { id: 73, word: "immediately", pos: "adv", ipa: "/ɪˈmiː.di.ət.li/", meaning: "ngay lập tức", level: "2", topic: "Thời gian & Lịch trình", exEn: "Please call me immediately if anything changes.", exVi: "Vui lòng gọi cho tôi ngay lập tức nếu có bất kỳ thay đổi nào." },
+            { id: 74, word: "eventually", pos: "adv", ipa: "/ɪˈven.tʃu.ə.li/", meaning: "cuối cùng thì, sau cùng", level: "2", topic: "Thời gian & Lịch trình", exEn: "After several attempts, she eventually passed the driving test.", exVi: "Sau vài lần thử, cuối cùng cô ấy cũng đã đỗ kỳ thi lái xe." },
+            { id: 75, word: "encourage", pos: "verb", ipa: "/ɪnˈkʌr.ɪdʒ/", meaning: "khuyến khích, động viên", level: "2", topic: "Mối quan hệ xã hội", exEn: "My parents always encouraged me to follow my passion.", exVi: "Bố mẹ tôi luôn khuyến khích tôi theo đuổi đam mê của mình." },
+            { id: 76, word: "confident", pos: "adj", ipa: "/ˈkɒn.fɪ.dənt/", meaning: "tự tin", level: "2", topic: "Tính cách & Con người", exEn: "Practice helps you feel much more confident when speaking.", exVi: "Việc luyện tập giúp bạn cảm thấy tự tin hơn nhiều khi nói." },
+            { id: 77, word: "curiosity", pos: "noun", ipa: "/ˌkjʊə.riˈɒs.ə.ti/", meaning: "sự tò mò", level: "2", topic: "Cảm xúc & Thái độ", exEn: "Out of curiosity, how much did that course cost?", exVi: "Vì tò mò thôi, khóa học đó tốn bao nhiêu tiền vậy?" },
+            { id: 78, word: "effort", pos: "noun", ipa: "/ˈef.ət/", meaning: "sự nỗ lực, cố gắng", level: "2", topic: "Phát triển & Mục tiêu", exEn: "Learning a language takes consistent daily effort.", exVi: "Học một ngôn ngữ đòi hỏi sự nỗ lực đều đặn hàng ngày." },
+            { id: 79, word: "habit", pos: "noun", ipa: "/ˈhæb.ɪt/", meaning: "thói quen", level: "2", topic: "Thói quen & Đời sống", exEn: "Reading before bed is a great habit to build.", exVi: "Đọc sách trước khi ngủ là một thói quen tuyệt vời nên xây dựng." },
+            { id: 80, word: "balance", pos: "noun/verb", ipa: "/ˈbæl.əns/", meaning: "sự cân bằng, cân đối", level: "2", topic: "Thói quen & Đời sống", exEn: "It's important to maintain a healthy work-life balance.", exVi: "Việc duy trì sự cân bằng lành mạnh giữa công việc và cuộc sống rất quan trọng." },
+
+            // --- LEVEL 3: CÔNG VIỆC & THẢO LUẬN (2501–4000) ---
+            { id: 81, word: "priority", pos: "noun", ipa: "/praɪˈɒr.ə.ti/", meaning: "sự ưu tiên, việc ưu tiên hàng đầu", level: "3", topic: "Công việc & Dự án", exEn: "Customer satisfaction is our top priority right now.", exVi: "Sự hài lòng của khách hàng là ưu tiên hàng đầu của chúng tôi lúc này." },
+            { id: 82, word: "deadline", pos: "noun", ipa: "/ˈded.laɪn/", meaning: "hạn chót hoàn thành", level: "3", topic: "Công việc & Dự án", exEn: "We're working overtime to meet Friday's deadline.", exVi: "Chúng tôi đang làm thêm giờ để kịp hạn chót vào thứ Sáu." },
+            { id: 83, word: "follow up", pos: "phrasal verb", ipa: "/ˈfɒl.əʊ ʌp/", meaning: "theo dõi tiếp, liên hệ lại để cập nhật", level: "3", topic: "Công việc & Dự án", exEn: "I'll follow up with the client tomorrow if they don't reply.", exVi: "Tôi sẽ liên hệ lại với khách hàng vào ngày mai nếu họ chưa phản hồi." },
+            { id: 84, word: "handle", pos: "verb", ipa: "/ˈhæn.dəl/", meaning: "xử lý, giải quyết, đảm đương", level: "3", topic: "Công việc & Dự án", exEn: "She knows how to handle difficult situations calmly.", exVi: "Cô ấy biết cách xử lý các tình huống khó khăn một cách bình tĩnh." },
+            { id: 85, word: "collaborate", pos: "verb", ipa: "/kəˈlæb.ə.reɪt/", meaning: "hợp tác, cộng tác", level: "3", topic: "Công việc & Dự án", exEn: "Our marketing and design teams collaborate closely on campaigns.", exVi: "Đội ngũ tiếp thị và thiết kế của chúng tôi hợp tác chặt chẽ trong các chiến dịch." },
+            { id: 86, word: "efficient", pos: "adj", ipa: "/ɪˈfɪʃ.ənt/", meaning: "hiệu quả, năng suất (ít tốn thời gian/công sức)", level: "3", topic: "Công việc & Dự án", exEn: "This new software makes our workflow much more efficient.", exVi: "Phần mềm mới này giúp quy trình làm việc của chúng tôi hiệu quả hơn nhiều." },
+            { id: 87, word: "productive", pos: "adj", ipa: "/prəˈdʌk.tɪv/", meaning: "năng suất, hiệu quả (tạo ra nhiều kết quả)", level: "3", topic: "Công việc & Dự án", exEn: "We had a very productive meeting this morning.", exVi: "Sáng nay chúng tôi đã có một cuộc họp rất năng suất." },
+            { id: 88, word: "negotiate", pos: "verb", ipa: "/nəˈɡəʊ.ʃi.eɪt/", meaning: "đàm phán, thương lượng", level: "3", topic: "Kinh doanh & Đàm phán", exEn: "We managed to negotiate a better price with the supplier.", exVi: "Chúng tôi đã thương lượng được một mức giá tốt hơn với nhà cung cấp." },
+            { id: 89, word: "compromise", pos: "noun/verb", ipa: "/ˈkɒm.prə.maɪz/", meaning: "sự thỏa hiệp, nhượng bộ lẫn nhau", level: "3", topic: "Kinh doanh & Đàm phán", exEn: "Both sides had to compromise to reach an agreement.", exVi: "Cả hai bên đều phải nhượng bộ để đi đến thỏa thuận." },
+            { id: 90, word: "perspective", pos: "noun", ipa: "/pəˈspek.tɪv/", meaning: "góc nhìn, quan điểm", level: "3", topic: "Thảo luận & Lập luận", exEn: "Hearing your perspective really helped me see the bigger picture.", exVi: "Lắng nghe góc nhìn của bạn thực sự giúp tôi thấy bức tranh toàn cảnh hơn." },
+            { id: 91, word: "point out", pos: "phrasal verb", ipa: "/pɔɪnt aʊt/", meaning: "chỉ ra, lưu ý", level: "3", topic: "Thảo luận & Lập luận", exEn: "Thank you for pointing out that error in the report.", exVi: "Cảm ơn bạn đã chỉ ra lỗi sai đó trong bản báo cáo." },
+            { id: 92, word: "clarify", pos: "verb", ipa: "/ˈklær.ɪ.faɪ/", meaning: "làm rõ, giải thích rõ ràng", level: "3", topic: "Thảo luận & Lập luận", exEn: "Could you clarify what you meant by the second point?", exVi: "Bạn có thể làm rõ ý của bạn ở luận điểm thứ hai được không?" },
+            { id: 93, word: "emphasize", pos: "verb", ipa: "/ˈem.fə.saɪz/", meaning: "nhấn mạnh", level: "3", topic: "Thảo luận & Lập luận", exEn: "I want to emphasize how crucial teamwork is for this launch.", exVi: "Tôi muốn nhấn mạnh tinh thần đồng đội quan trọng thế nào cho lần ra mắt này." },
+            { id: 94, word: "convince", pos: "verb", ipa: "/kənˈvɪns/", meaning: "thuyết phục", level: "3", topic: "Thảo luận & Lập luận", exEn: "It took a lot of data to convince the board of directors.", exVi: "Phải mất rất nhiều dữ liệu mới thuyết phục được ban giám đốc." },
+            { id: 95, word: "approach", pos: "noun/verb", ipa: "/əˈprəʊtʃ/", meaning: "cách tiếp cận, phương pháp; tiếp cận", level: "3", topic: "Công việc & Dự án", exEn: "We need a fresh approach to solve this recurring issue.", exVi: "Chúng ta cần một cách tiếp cận mới để giải quyết vấn đề lặp đi lặp lại này." },
+            { id: 96, word: "strategy", pos: "noun", ipa: "/ˈstræt.ə.dʒi/", meaning: "chiến lược", level: "3", topic: "Kinh doanh & Đàm phán", exEn: "Our long-term strategy focuses on sustainable growth.", exVi: "Chiến lược dài hạn của chúng tôi tập trung vào tăng trưởng bền vững." },
+            { id: 97, word: "feedback", pos: "noun", ipa: "/ˈfiːd.bæk/", meaning: "phản hồi, ý kiến đóng góp", level: "3", topic: "Công việc & Dự án", exEn: "We always welcome constructive feedback from our users.", exVi: "Chúng tôi luôn hoan nghênh những ý kiến đóng góp mang tính xây dựng từ người dùng." },
+            { id: 98, word: "implement", pos: "verb", ipa: "/ˈɪm.plɪ.ment/", meaning: "triển khai, thực hiện (kế hoạch)", level: "3", topic: "Công việc & Dự án", exEn: "We will start implementing the new policy next month.", exVi: "Chúng tôi sẽ bắt đầu triển khai chính sách mới vào tháng tới." },
+            { id: 99, word: "evaluate", pos: "verb", ipa: "/ɪˈvæl.ju.eɪt/", meaning: "đánh giá, định giá", level: "3", topic: "Thảo luận & Lập luận", exEn: "We need to evaluate the results before making the next move.", exVi: "Chúng ta cần đánh giá kết quả trước khi thực hiện bước tiếp theo." },
+            { id: 100, word: "potential", pos: "adj/noun", ipa: "/pəˈten.ʃəl/", meaning: "tiềm năng, có khả năng", level: "3", topic: "Kinh doanh & Đàm phán", exEn: "This market has huge growth potential over the next five years.", exVi: "Thị trường này có tiềm năng tăng trưởng rất lớn trong năm năm tới." },
+            { id: 101, word: "impact", pos: "noun/verb", ipa: "/ˈɪm.pækt/", meaning: "tác động, ảnh hưởng", level: "3", topic: "Xã hội & Truyền thông", exEn: "Remote work has had a massive impact on modern office culture.", exVi: "Làm việc từ xa đã tạo ra tác động lớn đến văn hóa công sở hiện đại." },
+            { id: 102, word: "accurate", pos: "adj", ipa: "/ˈæk.jər.ət/", meaning: "chính xác, đúng đắn", level: "3", topic: "Thảo luận & Lập luận", exEn: "Make sure all the figures in the spreadsheet are accurate.", exVi: "Hãy đảm bảo tất cả các con số trong bảng tính đều chính xác." },
+            { id: 103, word: "consistent", pos: "adj", ipa: "/kənˈsɪs.tənt/", meaning: "nhất quán, kiên trì, đều đặn", level: "3", topic: "Phát triển & Mục tiêu", exEn: "Success comes from consistent effort rather than luck.", exVi: "Thành công đến từ nỗ lực đều đặn chứ không phải may mắn." },
+            { id: 104, word: "flexible", pos: "adj", ipa: "/ˈflek.sə.bəl/", meaning: "linh hoạt, mềm dẻo", level: "3", topic: "Công việc & Dự án", exEn: "My company offers flexible working hours for parents.", exVi: "Công ty tôi có giờ làm việc linh hoạt cho các bậc phụ huynh." },
+            { id: 105, word: "resign", pos: "verb", ipa: "/rɪˈzaɪn/", meaning: "từ chức, xin nghỉ việc", level: "3", topic: "Công việc & Dự án", exEn: "He decided to resign from his job to start his own business.", exVi: "Anh ấy quyết định nghỉ việc để tự khởi nghiệp kinh doanh riêng." },
+            { id: 106, word: "recruit", pos: "verb", ipa: "/rɪˈkruːt/", meaning: "tuyển dụng", level: "3", topic: "Công việc & Dự án", exEn: "We are currently recruiting software engineers for our Hanoi office.", exVi: "Chúng tôi hiện đang tuyển dụng kỹ sư phần mềm cho văn phòng Hà Nội." },
+            { id: 107, word: "agenda", pos: "noun", ipa: "/əˈdʒen.də/", meaning: "chương trình nghị sự, nội dung cuộc họp", level: "3", topic: "Công việc & Dự án", exEn: "What's the first item on today's meeting agenda?", exVi: "Mục đầu tiên trong nội dung cuộc họp hôm nay là gì?" },
+            { id: 108, word: "budget", pos: "noun", ipa: "/ˈbʌdʒ.ɪt/", meaning: "ngân sách", level: "3", topic: "Kinh doanh & Đàm phán", exEn: "We have to finish the project within the allocated budget.", exVi: "Chúng ta phải hoàn thành dự án trong phạm vi ngân sách được cấp." },
+            { id: 109, word: "controversial", pos: "adj", ipa: "/ˌkɒn.trəˈvɜː.ʃəl/", meaning: "gây tranh cãi", level: "3", topic: "Xã hội & Truyền thông", exEn: "Artificial intelligence in art remains a controversial topic.", exVi: "Trí tuệ nhân tạo trong nghệ thuật vẫn là một chủ đề gây tranh cãi." },
+            { id: 110, word: "sustainable", pos: "adj", ipa: "/səˈsteɪ.nə.bəl/", meaning: "bền vững, thân thiện môi trường", level: "3", topic: "Xã hội & Truyền thông", exEn: "More consumers are choosing sustainable, eco-friendly brands.", exVi: "Ngày càng nhiều người tiêu dùng lựa chọn các thương hiệu bền vững, thân thiện môi trường." },
+            { id: 111, word: "reliable source", pos: "phrase", ipa: "/rɪˈlaɪ.ə.bəl sɔːs/", meaning: "nguồn tin đáng tin cậy", level: "3", topic: "Xã hội & Truyền thông", exEn: "Always verify news using a reliable source before sharing.", exVi: "Luôn kiểm chứng tin tức từ nguồn đáng tin cậy trước khi chia sẻ." },
+            { id: 112, word: "take responsibility", pos: "phrase", ipa: "/teɪk rɪˌspɒn.sɪˈbɪl.ə.ti/", meaning: "chịu trách nhiệm", level: "3", topic: "Công việc & Dự án", exEn: "A good leader takes responsibility when things go wrong.", exVi: "Một nhà lãnh đạo giỏi sẽ chịu trách nhiệm khi mọi việc diễn ra không suôn sẻ." },
+            { id: 113, word: "on the same page", pos: "idiom", ipa: "/ɒn ðə seɪm peɪdʒ/", meaning: "cùng chung quan điểm, hiểu thống nhất với nhau", level: "3", topic: "Công việc & Dự án", exEn: "Let's have a quick sync to make sure everyone is on the same page.", exVi: "Hãy trao đổi nhanh để đảm bảo mọi người đều hiểu thống nhất với nhau." },
+            { id: 114, word: "pros and cons", pos: "phrase", ipa: "/prəʊz ənd kɒnz/", meaning: "ưu và nhược điểm", level: "3", topic: "Thảo luận & Lập luận", exEn: "We weighed the pros and cons before deciding to relocate.", exVi: "Chúng tôi đã cân nhắc kỹ ưu và nhược điểm trước khi quyết định chuyển chỗ ở." },
+            { id: 115, word: "in the long run", pos: "idiom", ipa: "/ɪn ðə lɒŋ rʌn/", meaning: "về lâu dài", level: "3", topic: "Thảo luận & Lập luận", exEn: "Investing in quality equipment saves money in the long run.", exVi: "Đầu tư vào thiết bị chất lượng sẽ tiết kiệm tiền bạc về lâu dài." },
+            { id: 116, word: "come up with", pos: "phrasal verb", ipa: "/kʌm ʌp wɪð/", meaning: "nghĩ ra, nảy ra (ý tưởng, giải pháp)", level: "3", topic: "Công việc & Dự án", exEn: "She came up with a brilliant idea for the new campaign.", exVi: "Cô ấy đã nảy ra một ý tưởng xuất sắc cho chiến dịch mới." },
+            { id: 117, word: "break down", pos: "phrasal verb", ipa: "/breɪk daʊn/", meaning: "chia nhỏ (vấn đề); hỏng hóc (máy móc)", level: "3", topic: "Công việc & Dự án", exEn: "Let's break down this complex task into smaller steps.", exVi: "Hãy chia nhỏ nhiệm vụ phức tạp này thành các bước nhỏ hơn." },
+            { id: 118, word: "wrap up", pos: "phrasal verb", ipa: "/ræp ʌp/", meaning: "kết thúc, tổng kết (cuộc họp, công việc)", level: "3", topic: "Công việc & Dự án", exEn: "It's almost 5 PM, so let's wrap up today's discussion.", exVi: "Gần 5 giờ chiều rồi, vậy chúng ta hãy tổng kết buổi thảo luận hôm nay nhé." },
+            { id: 119, word: "reach out", pos: "phrasal verb", ipa: "/riːtʃ aʊt/", meaning: "chủ động liên hệ, kết nối", level: "3", topic: "Giao tiếp xã giao", exEn: "Feel free to reach out if you have any questions.", exVi: "Đừng ngần ngại liên hệ với tôi nếu bạn có bất kỳ câu hỏi nào." },
+            { id: 120, word: "keep track of", pos: "phrase", ipa: "/kiːp træk əv/", meaning: "theo dõi, nắm bắt thông tin/tiến độ", level: "3", topic: "Công việc & Dự án", exEn: "I use an app to keep track of my monthly expenses.", exVi: "Tôi dùng một ứng dụng để theo dõi các khoản chi tiêu hàng tháng." },
+
+            // --- LEVEL 4: SẮC THÁI NÂNG CAO & CỤM TỪ TỰ NHIÊN (4001–5000) ---
+            { id: 121, word: "subtle", pos: "adj", ipa: "/ˈsʌt.əl/", meaning: "tinh tế, nhẹ nhàng, khó nhận thấy ngay", level: "4", topic: "Sắc thái & Diễn đạt", exEn: "There's a subtle difference between the two expressions.", exVi: "Có một sự khác biệt tinh tế giữa hai cách diễn đạt này." },
+            { id: 122, word: "inevitable", pos: "adj", ipa: "/ɪˈnev.ɪ.tə.bəl/", meaning: "không thể tránh khỏi, tất yếu", level: "4", topic: "Thảo luận & Lập luận", exEn: "Change is inevitable in any fast-growing industry.", exVi: "Sự thay đổi là điều tất yếu trong bất kỳ ngành công nghiệp tăng trưởng nhanh nào." },
+            { id: 123, word: "skeptical", pos: "adj", ipa: "/ˈskep.tɪ.kəl/", meaning: "hoài nghi, nghi ngờ", level: "4", topic: "Cảm xúc & Thái độ", exEn: "Many people were skeptical about the new policy at first.", exVi: "Ban đầu nhiều người tỏ ra hoài nghi về chính sách mới." },
+            { id: 124, word: "empathetic", pos: "adj", ipa: "/ˌem.pəˈθet.ɪk/", meaning: "đồng cảm, thấu cảm", level: "4", topic: "Tính cách & Con người", exEn: "Being an empathetic listener makes you a much better friend.", exVi: "Trở thành người biết lắng nghe và thấu cảm giúp bạn trở thành người bạn tốt hơn nhiều." },
+            { id: 125, word: "spontaneous", pos: "adj", ipa: "/spɒnˈteɪ.ni.əs/", meaning: "ngẫu hứng, tự phát, tự nhiên", level: "4", topic: "Tính cách & Con người", exEn: "We took a spontaneous road trip to the beach last weekend.", exVi: "Cuối tuần trước chúng tôi đã có một chuyến đi phượt ngẫu hứng ra biển." },
+            { id: 126, word: "ambiguous", pos: "adj", ipa: "/æmˈbɪɡ.ju.əs/", meaning: "mơ hồ, không rõ ràng, hai nghĩa", level: "4", topic: "Sắc thái & Diễn đạt", exEn: "His answer was so ambiguous that nobody knew what he meant.", exVi: "Câu trả lời của anh ấy mơ hồ đến mức chẳng ai biết anh ấy có ý gì." },
+            { id: 127, word: "compelling", pos: "adj", ipa: "/kəmˈpel.ɪŋ/", meaning: "thuyết phục, hấp dẫn, lôi cuốn", level: "4", topic: "Thảo luận & Lập luận", exEn: "She presented a very compelling argument for expanding abroad.", exVi: "Cô ấy đưa ra một lập luận rất thuyết phục cho việc mở rộng ra nước ngoài." },
+            { id: 128, word: "resilient", pos: "adj", ipa: "/rɪˈzɪl.jənt/", meaning: "kiên cường, nhanh chóng phục hồi sau khó khăn", level: "4", topic: "Tính cách & Con người", exEn: "Children are often much more resilient than we think.", exVi: "Trẻ em thường kiên cường hơn nhiều so với chúng ta nghĩ." },
+            { id: 129, word: "take for granted", pos: "idiom", ipa: "/teɪk fɔː ˈɡrɑːn.tɪd/", meaning: "coi là điều hiển nhiên, không trân trọng", level: "4", topic: "Thành ngữ & Cụm tự nhiên", exEn: "We often take our good health for granted until we get sick.", exVi: "Chúng ta thường coi sức khỏe tốt là điều hiển nhiên cho đến khi bị ốm." },
+            { id: 130, word: "read between the lines", pos: "idiom", ipa: "/riːd bɪˈtwiːn ðə laɪnz/", meaning: "hiểu ẩn ý sâu xa đằng sau lời nói", level: "4", topic: "Thành ngữ & Cụm tự nhiên", exEn: "If you read between the lines, he's actually asking for help.", exVi: "Nếu bạn hiểu ẩn ý sau lời nói, thực ra anh ấy đang nhờ giúp đỡ đấy." },
+            { id: 131, word: "call it a day", pos: "idiom", ipa: "/kɔːl ɪt ə deɪ/", meaning: "kết thúc ngày làm việc, tạm nghỉ tại đây", level: "4", topic: "Thành ngữ & Cụm tự nhiên", exEn: "We've been working for nine hours—let's call it a day.", exVi: "Chúng ta đã làm việc suốt 9 tiếng rồi — hãy nghỉ tại đây thôi." },
+            { id: 132, word: "cut corners", pos: "idiom", ipa: "/kʌt ˈkɔː.nərz/", meaning: "làm ẩu, đốt cháy giai đoạn để tiết kiệm chi phí/thời gian", level: "4", topic: "Thành ngữ & Cụm tự nhiên", exEn: "Never cut corners when it comes to product safety.", exVi: "Đừng bao giờ làm ẩu khi liên quan đến sự an toàn của sản phẩm." },
+            { id: 133, word: "play it by ear", pos: "idiom", ipa: "/pleɪ ɪt baɪ ɪər/", meaning: "tùy cơ ứng biến, tới đâu hay tới đó", level: "4", topic: "Thành ngữ & Cụm tự nhiên", exEn: "We don't have a strict plan for Sunday; we'll just play it by ear.", exVi: "Chúng tôi không có kế hoạch cố định cho Chủ nhật; cứ tùy cơ ứng biến thôi." },
+            { id: 134, word: "blessing in disguise", pos: "idiom", ipa: "/ˈbles.ɪŋ ɪn dɪsˈɡaɪz/", meaning: "trong cái rủi có cái may", level: "4", topic: "Thành ngữ & Cụm tự nhiên", exEn: "Losing that job turned out to be a blessing in disguise.", exVi: "Việc mất công việc đó hóa ra lại là trong cái rủi có cái may." },
+            { id: 135, word: "hit the nail on the head", pos: "idiom", ipa: "/hɪt ðə neɪl ɒn ðə hed/", meaning: "nói trúng phóc, đánh trúng trọng tâm", level: "4", topic: "Thành ngữ & Cụm tự nhiên", exEn: "You hit the nail on the head with that analysis.", exVi: "Bạn đã nói trúng phóc vấn đề với bài phân tích đó." },
+            { id: 136, word: "burn the midnight oil", pos: "idiom", ipa: "/bɜːn ðə ˈmɪd.naɪt ɔɪl/", meaning: "thức khuya làm việc/học bài", level: "4", topic: "Thành ngữ & Cụm tự nhiên", exEn: "She's been burning the midnight oil to prepare for her finals.", exVi: "Cô ấy đang thức khuya cày cuốc để chuẩn bị cho kỳ thi cuối kỳ." },
+            { id: 137, word: "get the hang of", pos: "idiom", ipa: "/ɡet ðə hæŋ əv/", meaning: "nắm bắt được cách làm, quen tay", level: "4", topic: "Thành ngữ & Cụm tự nhiên", exEn: "Driving a manual car seems tricky, but you'll soon get the hang of it.", exVi: "Lái xe số sàn có vẻ khó nhưng bạn sẽ sớm quen tay thôi." },
+            { id: 138, word: "on second thought", pos: "phrase", ipa: "/ɒn ˈsek.ənd θɔːt/", meaning: "nghĩ lại thì...", level: "4", topic: "Sắc thái & Diễn đạt", exEn: "On second thought, let's take a taxi instead of walking in the rain.", exVi: "Nghĩ lại thì chúng ta hãy đi taxi thay vì đi bộ dưới mưa đi." },
+            { id: 139, word: "for the time being", pos: "phrase", ipa: "/fɔː ðə taɪm ˈbiː.ɪŋ/", meaning: "tạm thời lúc này, trong thời gian trước mắt", level: "4", topic: "Sắc thái & Diễn đạt", exEn: "We're staying at my parents' place for the time being.", exVi: "Tạm thời lúc này chúng tôi đang ở nhà bố mẹ tôi." },
+            { id: 140, word: "by and large", pos: "phrase", ipa: "/baɪ ənd lɑːdʒ/", meaning: "nhìn chung, xét về tổng thể", level: "4", topic: "Sắc thái & Diễn đạt", exEn: "By and large, the conference was a huge success.", exVi: "Nhìn chung, hội nghị đã thành công rực rỡ." },
+            { id: 141, word: "overestimate", pos: "verb", ipa: "/ˌəʊ.vərˈes.tɪ.meɪt/", meaning: "đánh giá quá cao", level: "4", topic: "Tư duy & Nhận thức", exEn: "People often overestimate what they can do in one day.", exVi: "Con người thường đánh giá quá cao những gì họ có thể làm trong một ngày." },
+            { id: 142, word: "underestimate", pos: "verb", ipa: "/ˌʌn.dərˈes.tɪ.meɪt/", meaning: "đánh giá thấp, xem nhẹ", level: "4", topic: "Tư duy & Nhận thức", exEn: "Never underestimate the power of small daily improvements.", exVi: "Đừng bao giờ đánh giá thấp sức mạnh của những cải thiện nhỏ mỗi ngày." },
+            { id: 143, word: "dilemma", pos: "noun", ipa: "/daɪˈlem.ə/", meaning: "tình thế tiến thoái lưỡng nan", level: "4", topic: "Thảo luận & Lập luận", exEn: "She faced the dilemma of choosing between two great job offers.", exVi: "Cô ấy đối mặt với tình thế khó xử khi phải chọn giữa hai lời mời làm việc tuyệt vời." },
+            { id: 144, word: "prerequisite", pos: "noun", ipa: "/ˌpriːˈrek.wɪ.zɪt/", meaning: "điều kiện tiên quyết", level: "4", topic: "Công việc & Dự án", exEn: "Good communication skills are a prerequisite for this role.", exVi: "Kỹ năng giao tiếp tốt là điều kiện tiên quyết cho vị trí này." },
+            { id: 145, word: "authentic", pos: "adj", ipa: "/ɔːˈθen.tɪk/", meaning: "chân thực, nguyên bản, đích thực", level: "4", topic: "Sắc thái & Diễn đạt", exEn: "Audiences connect best with speakers who are genuinely authentic.", exVi: "Khán giả kết nối tốt nhất với những diễn giả thực sự chân thành và tự nhiên." },
+            { id: 146, word: "articulate", pos: "verb/adj", ipa: "/ɑːˈtɪk.jə.leɪt/", meaning: "diễn đạt lưu loát, rõ ràng", level: "4", topic: "Sắc thái & Diễn đạt", exEn: "He struggled to articulate his feelings in front of the crowd.", exVi: "Anh ấy chật vật diễn đạt cảm xúc của mình trước đám đông." },
+            { id: 147, word: "constructive", pos: "adj", ipa: "/kənˈstrʌk.tɪv/", meaning: "mang tính xây dựng", level: "4", topic: "Thảo luận & Lập luận", exEn: "Instead of just criticizing, try offering constructive advice.", exVi: "Thay vì chỉ chỉ trích, hãy thử đưa ra lời khuyên mang tính xây dựng." },
+            { id: 148, word: "consequently", pos: "adv", ipa: "/ˈkɒn.sɪ.kwənt.li/", meaning: "do đó, hậu quả là", level: "4", topic: "Thảo luận & Lập luận", exEn: "He didn't prepare well, and consequently failed the interview.", exVi: "Anh ấy đã không chuẩn bị kỹ, và hậu quả là trượt buổi phỏng vấn." },
+            { id: 149, word: "nevertheless", pos: "adv", ipa: "/ˌnev.ə.ðəˈles/", meaning: "tuy nhiên, dù vậy", level: "4", topic: "Thảo luận & Lập luận", exEn: "The task was challenging; nevertheless, the team delivered on time.", exVi: "Nhiệm vụ rất thử thách; tuy nhiên, cả nhóm vẫn hoàn thành đúng hạn." },
+            { id: 150, word: "wrap one's head around", pos: "idiom", ipa: "/ræp wʌnz hed əˈraʊnd/", meaning: "hiểu thấu, chấp nhận được điều gì khó tin/phức tạp", level: "4", topic: "Thành ngữ & Cụm tự nhiên", exEn: "I'm still trying to wrap my head around how fast this year went by.", exVi: "Tôi vẫn đang cố gắng tiếp nhận việc năm nay trôi qua nhanh đến thế nào." }
+        ];
+
+        // ============================================================================
+        // 2. APPLICATION STATE & STORAGE MANAGEMENT
+        // ============================================================================
+        const STORAGE_KEYS = {
+            VOCAB: 'vocabmaster_5000_data_v1',
+            LEARNED: 'vocabmaster_5000_learned_v1',
+            FAVORITES: 'vocabmaster_5000_favorites_v1'
+        };
+
+        let vocabularyList = [];
+        let learnedIds = new Set();
+        let favoriteIds = new Set();
+
+        // Filter & UI state
+        let currentLevel = 'ALL';
+        let currentTopic = 'ALL';
+        let currentStatus = 'ALL';
+        let searchQuery = '';
+        let viewMode = 'table'; // 'table' | 'grid'
+        let hideMeaningMode = false;
+        let speechRate = 1.0; // 1.0 or 0.75
+        let currentPage = 1;
+        let pageSize = 50;
+        let filteredList = [];
+
+        // Initialize app on load
+        window.addEventListener('DOMContentLoaded', () => {
+            loadStateFromStorage();
+            populateTopicDropdown();
+            updateCountsAndProgress();
+            applyFilters();
+            lucide.createIcons();
+        });
+
+        function loadStateFromStorage() {
+            try {
+                const savedVocab = localStorage.getItem(STORAGE_KEYS.VOCAB);
+                if (savedVocab) {
+                    const parsed = JSON.parse(savedVocab);
+                    vocabularyList = Array.isArray(parsed) && parsed.length > 0 ? parsed : [...INITIAL_VOCABULARY];
+                } else {
+                    vocabularyList = [...INITIAL_VOCABULARY];
+                }
+
+                const savedLearned = localStorage.getItem(STORAGE_KEYS.LEARNED);
+                if (savedLearned) {
+                    learnedIds = new Set(JSON.parse(savedLearned));
+                }
+
+                const savedFavs = localStorage.getItem(STORAGE_KEYS.FAVORITES);
+                if (savedFavs) {
+                    favoriteIds = new Set(JSON.parse(savedFavs));
+                }
+            } catch (e) {
+                vocabularyList = [...INITIAL_VOCABULARY];
+            }
+        }
+
+        function saveVocabToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.VOCAB, JSON.stringify(vocabularyList));
+            } catch (e) {
+                showToast('Không thể lưu dữ liệu mới vào bộ nhớ trình duyệt.', 'error');
+            }
+        }
+
+        function saveUserFlagsToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.LEARNED, JSON.stringify([...learnedIds]));
+                localStorage.setItem(STORAGE_KEYS.FAVORITES, JSON.stringify([...favoriteIds]));
+            } catch (e) {
+                // Ignore quota error for flags
+            }
+        }
+
+        // ============================================================================
+        // 3. TEXT-TO-SPEECH (WEB SPEECH API - EN-US)
+        // ============================================================================
+        function speakText(text, btnElement = null) {
+            if (!('speechSynthesis' in window)) {
+                showToast('Trình duyệt của bạn không hỗ trợ đọc phát âm tự động.', 'error');
+                return;
+            }
+
+            // Cancel any ongoing speech
+            window.speechSynthesis.cancel();
+            document.querySelectorAll('.speaking-active').forEach(el => el.classList.remove('speaking-active'));
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-US';
+            utterance.rate = speechRate;
+            utterance.pitch = 1.0;
+
+            // Prefer natural US English voices if available
+            const voices = window.speechSynthesis.getVoices();
+            const preferredVoice = voices.find(v => v.lang === 'en-US' && (v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('Natural')))
+                                || voices.find(v => v.lang.startsWith('en-US'))
+                                || voices.find(v => v.lang.startsWith('en'));
+            if (preferredVoice) {
+                utterance.voice = preferredVoice;
+            }
+
+            if (btnElement) {
+                btnElement.classList.add('speaking-active');
+                utterance.onend = () => btnElement.classList.remove('speaking-active');
+                utterance.onerror = () => btnElement.classList.remove('speaking-active');
+            }
+
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // Preload voices on Chrome/Edge
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.onvoiceschanged = () => {
+                window.speechSynthesis.getVoices();
+            };
+        }
+
+        function toggleSpeechRate() {
+            speechRate = speechRate === 1.0 ? 0.75 : 1.0;
+            const labelText = speechRate === 1.0 ? '1.0x (Chuẩn)' : '0.75x (Chậm)';
+            const mobileLabel = speechRate === 1.0 ? '1.0x' : '0.75x';
+            document.querySelectorAll('.speed-label').forEach((el, idx) => {
+                el.textContent = idx === 0 ? mobileLabel : labelText;
+            });
+            showToast(`Đã chuyển tốc độ đọc sang ${labelText}`, 'info');
+        }
+
+        // ============================================================================
+        // 4. FILTERING, SEARCH & PAGINATION
+        // ============================================================================
+        function populateTopicDropdown() {
+            const select = document.getElementById('topic-filter');
+            const currentVal = select.value;
+            const topics = [...new Set(vocabularyList.map(item => item.topic))].sort();
+
+            select.innerHTML = '<option value="ALL">Tất cả chủ đề</option>';
+            topics.forEach(topic => {
+                const opt = document.createElement('option');
+                opt.value = topic;
+                opt.textContent = topic;
+                select.appendChild(opt);
+            });
+
+            if (topics.includes(currentVal)) {
+                select.value = currentVal;
+            }
+        }
+
+        function setLevelFilter(level) {
+            currentLevel = level;
+            currentPage = 1;
+
+            // Update active tab styling
+            document.querySelectorAll('.level-tab').forEach(tab => {
+                tab.className = 'level-tab text-left p-3.5 rounded-xl border bg-white hover:bg-slate-50 text-slate-700 border-slate-200 transition-all flex flex-col justify-between cursor-pointer';
+            });
+
+            const activeTab = document.getElementById(`tab-${level}`);
+            if (activeTab) {
+                activeTab.className = 'level-tab active text-left p-3.5 rounded-xl border transition-all flex flex-col justify-between bg-indigo-600 text-white border-indigo-600 shadow-sm cursor-pointer';
+                // Adjust inner badge contrast when active
+                const spans = activeTab.querySelectorAll('span');
+                if (spans[0]) spans[0].className = 'text-xs font-bold uppercase tracking-wider text-indigo-100';
+                if (spans[1]) spans[1].className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-white/20 text-white';
+                const titleDiv = activeTab.querySelector('div.font-bold');
+                if (titleDiv) titleDiv.className = 'font-bold text-sm text-white';
+            }
+
+            // Re-render inactive tabs cleanly
+            renderLevelTabLabels();
+            applyFilters();
+        }
+
+        function renderLevelTabLabels() {
+            const configs = [
+                { id: 'ALL', sub: 'Toàn bộ kho từ', title: 'Tất cả cấp độ', color: 'text-indigo-600' },
+                { id: '1', sub: 'Cấp độ 1 (Top 1000)', title: 'Giao tiếp sinh tồn & nền tảng', color: 'text-emerald-600' },
+                { id: '2', sub: 'Cấp độ 2 (1001–2500)', title: 'Đời sống & Cảm xúc', color: 'text-sky-600' },
+                { id: '3', sub: 'Cấp độ 3 (2501–4000)', title: 'Công việc & Thảo luận', color: 'text-amber-600' },
+                { id: '4', sub: 'Cấp độ 4 (4001–5000)', title: 'Sắc thái & Cụm từ tự nhiên', color: 'text-purple-600' }
+            ];
+
+            configs.forEach(cfg => {
+                const tab = document.getElementById(`tab-${cfg.id}`);
+                const isActive = currentLevel === cfg.id;
+                const countVal = cfg.id === 'ALL'
+                    ? vocabularyList.length
+                    : vocabularyList.filter(v => String(v.level) === cfg.id).length;
+
+                tab.innerHTML = `
+                    <div class="flex items-center justify-between w-full mb-1">
+                        <span class="text-xs font-bold uppercase tracking-wider ${isActive ? 'text-indigo-100' : cfg.color}">${cfg.sub}</span>
+                        <span id="count-${cfg.id}" class="text-xs font-bold px-2 py-0.5 rounded-full ${isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}">${countVal}</span>
+                    </div>
+                    <div class="font-bold text-sm ${isActive ? 'text-white' : 'text-slate-900'}">${cfg.title}</div>
+                `;
+            });
+        }
+
+        function clearSearch() {
+            document.getElementById('search-input').value = '';
+            applyFilters();
+        }
+
+        function resetAllFilters() {
+            currentLevel = 'ALL';
+            document.getElementById('search-input').value = '';
+            document.getElementById('topic-filter').value = 'ALL';
+            document.getElementById('status-filter').value = 'ALL';
+            setLevelFilter('ALL');
+        }
+
+        function applyFilters() {
+            searchQuery = document.getElementById('search-input').value.trim().toLowerCase();
+            currentTopic = document.getElementById('topic-filter').value;
+            currentStatus = document.getElementById('status-filter').value;
+
+            const clearBtn = document.getElementById('clear-search-btn');
+            if (searchQuery.length > 0) {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
+
+            filteredList = vocabularyList.filter(item => {
+                // Level filter
+                if (currentLevel !== 'ALL' && String(item.level) !== currentLevel) return false;
+
+                // Topic filter
+                if (currentTopic !== 'ALL' && item.topic !== currentTopic) return false;
+
+                // Status filter
+                if (currentStatus === 'LEARNED' && !learnedIds.has(item.id)) return false;
+                if (currentStatus === 'UNLEARNED' && learnedIds.has(item.id)) return false;
+                if (currentStatus === 'FAVORITE' && !favoriteIds.has(item.id)) return false;
+
+                // Search query filter
+                if (searchQuery) {
+                    const matchWord = item.word.toLowerCase().includes(searchQuery);
+                    const matchMeaning = item.meaning.toLowerCase().includes(searchQuery);
+                    const matchTopic = item.topic.toLowerCase().includes(searchQuery);
+                    const matchEx = item.exEn.toLowerCase().includes(searchQuery);
+                    if (!matchWord && !matchMeaning && !matchTopic && !matchEx) return false;
+                }
+
+                return true;
+            });
+
+            currentPage = 1;
+            renderVocabulary();
+        }
+
+        function changePageSize() {
+            pageSize = parseInt(document.getElementById('page-size-select').value, 10);
+            currentPage = 1;
+            renderVocabulary();
+        }
+
+        function goToPage(page) {
+            currentPage = page;
+            renderVocabulary();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ============================================================================
+        // 5. RENDERING (TABLE VIEW & FLASHCARD GRID VIEW)
+        // ============================================================================
+        function getLevelBadge(level) {
+            const map = {
+                '1': { label: 'Cấp 1', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+                '2': { label: 'Cấp 2', cls: 'bg-sky-50 text-sky-700 border-sky-200' },
+                '3': { label: 'Cấp 3', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+                '4': { label: 'Cấp 4', cls: 'bg-purple-50 text-purple-700 border-purple-200' }
+            };
+            const info = map[String(level)] || map['1'];
+            return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border ${info.cls}">${info.label}</span>`;
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function escapeJsString(str) {
+            return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\"');
+        }
+
+        function renderVocabulary() {
+            const totalItems = filteredList.length;
+            document.getElementById('showing-count').textContent = totalItems;
+
+            const emptyState = document.getElementById('empty-state');
+            const tableView = document.getElementById('table-view');
+            const gridView = document.getElementById('grid-view');
+            const paginationBar = document.getElementById('pagination-bar');
+
+            if (totalItems === 0) {
+                emptyState.classList.remove('hidden');
+                tableView.classList.add('hidden');
+                gridView.classList.add('hidden');
+                paginationBar.classList.add('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            paginationBar.classList.remove('hidden');
+
+            // Slice for current page
+            const totalPages = Math.ceil(totalItems / pageSize);
+            if (currentPage > totalPages) currentPage = totalPages;
+            const startIdx = (currentPage - 1) * pageSize;
+            const endIdx = Math.min(startIdx + pageSize, totalItems);
+            const pageItems = filteredList.slice(startIdx, endIdx);
+
+            const blurClass = hideMeaningMode ? 'blur-meaning' : '';
+
+            if (viewMode === 'table') {
+                tableView.classList.remove('hidden');
+                gridView.classList.add('hidden');
+
+                const tbody = document.getElementById('vocab-table-body');
+                tbody.innerHTML = pageItems.map((item, idx) => {
+                    const rowNum = startIdx + idx + 1;
+                    const isLearned = learnedIds.has(item.id);
+                    const isFav = favoriteIds.has(item.id);
+
+                    return `
+                        <tr class="hover:bg-indigo-50/30 transition-colors ${isLearned ? 'bg-emerald-50/20' : ''}">
+                            <td class="py-4 px-3 text-center font-mono text-xs text-slate-400 font-medium">${rowNum}</td>
+                            <td class="py-4 px-4 align-top">
+                                <div class="flex items-start gap-2.5">
+                                    <button onclick="speakText('${escapeJsString(item.word)}', this)" title="Nghe phát âm từ vựng" class="mt-0.5 w-8 h-8 rounded-full bg-indigo-50 hover:bg-indigo-600 text-indigo-600 hover:text-white flex items-center justify-center shrink-0 transition cursor-pointer">
+                                        <i data-lucide="volume-2" class="w-4 h-4"></i>
+                                    </button>
+                                    <div>
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            <span class="font-bold text-base text-slate-900">${escapeHtml(item.word)}</span>
+                                            <span class="text-xs font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 italic">${escapeHtml(item.pos)}</span>
+                                        </div>
+                                        <div class="font-mono text-xs text-indigo-600 mt-0.5">${escapeHtml(item.ipa)}</div>
+                                        <div class="flex items-center gap-1.5 mt-1.5">
+                                            ${getLevelBadge(item.level)}
+                                            <span class="text-[11px] text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">${escapeHtml(item.topic)}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="py-4 px-4 align-top">
+                                <div onclick="this.classList.toggle('revealed')" class="font-semibold text-slate-800 text-[15px] leading-snug ${blurClass}">
+                                    ${escapeHtml(item.meaning)}
+                                </div>
+                            </td>
+                            <td class="py-4 px-4 align-top">
+                                <div class="flex items-start gap-2">
+                                    <button onclick="speakText('${escapeJsString(item.exEn)}', this)" title="Nghe phát âm câu ví dụ" class="mt-0.5 w-7 h-7 rounded-lg bg-slate-100 hover:bg-indigo-600 text-slate-600 hover:text-white flex items-center justify-center shrink-0 transition cursor-pointer">
+                                        <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                    <div class="space-y-1">
+                                        <p class="text-slate-800 font-medium leading-relaxed">${escapeHtml(item.exEn)}</p>
+                                        <p onclick="this.classList.toggle('revealed')" class="text-xs text-slate-500 leading-relaxed ${blurClass}">${escapeHtml(item.exVi)}</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="py-4 px-4 align-top text-center">
+                                <div class="inline-flex items-center gap-1.5">
+                                    <button onclick="toggleLearned(${item.id})" title="${isLearned ? 'Bỏ đánh dấu đã thuộc' : 'Đánh dấu đã thuộc'}" class="p-2 rounded-xl border transition cursor-pointer ${isLearned ? 'bg-emerald-50 border-emerald-200 text-emerald-600' : 'bg-white border-slate-200 text-slate-400 hover:text-emerald-600 hover:border-emerald-200'}">
+                                        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                                    </button>
+                                    <button onclick="toggleFavorite(${item.id})" title="${isFav ? 'Bỏ yêu thích' : 'Thêm vào yêu thích'}" class="p-2 rounded-xl border transition cursor-pointer ${isFav ? 'bg-amber-50 border-amber-200 text-amber-500' : 'bg-white border-slate-200 text-slate-400 hover:text-amber-500 hover:border-amber-200'}">
+                                        <i data-lucide="star" class="w-4 h-4 ${isFav ? 'fill-amber-400' : ''}"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            } else {
+                tableView.classList.add('hidden');
+                gridView.classList.remove('hidden');
+
+                gridView.innerHTML = pageItems.map((item, idx) => {
+                    const cardNum = startIdx + idx + 1;
+                    const isLearned = learnedIds.has(item.id);
+                    const isFav = favoriteIds.has(item.id);
+
+                    return `
+                        <div class="bg-white rounded-2xl border ${isLearned ? 'border-emerald-300 ring-1 ring-emerald-100' : 'border-slate-200'} p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between gap-4">
+                            <div>
+                                <!-- Card Header -->
+                                <div class="flex items-center justify-between gap-2 mb-3">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="font-mono text-xs text-slate-400 font-semibold">#${cardNum}</span>
+                                        ${getLevelBadge(item.level)}
+                                        <span class="text-[11px] text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md truncate max-w-[130px]">${escapeHtml(item.topic)}</span>
+                                    </div>
+                                    <div class="flex items-center gap-1">
+                                        <button onclick="toggleLearned(${item.id})" title="Đánh dấu đã thuộc" class="p-1.5 rounded-lg border transition cursor-pointer ${isLearned ? 'bg-emerald-50 border-emerald-200 text-emerald-600' : 'bg-white border-slate-200 text-slate-400 hover:text-emerald-600'}">
+                                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                                        </button>
+                                        <button onclick="toggleFavorite(${item.id})" title="Yêu thích" class="p-1.5 rounded-lg border transition cursor-pointer ${isFav ? 'bg-amber-50 border-amber-200 text-amber-500' : 'bg-white border-slate-200 text-slate-400 hover:text-amber-500'}">
+                                            <i data-lucide="star" class="w-4 h-4 ${isFav ? 'fill-amber-400' : ''}"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Word + Audio -->
+                                <div class="flex items-center justify-between gap-3">
+                                    <div>
+                                        <div class="flex items-baseline gap-2">
+                                            <h3 class="text-xl font-extrabold text-slate-900">${escapeHtml(item.word)}</h3>
+                                            <span class="text-xs font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 italic">${escapeHtml(item.pos)}</span>
+                                        </div>
+                                        <div class="font-mono text-xs text-indigo-600 mt-0.5">${escapeHtml(item.ipa)}</div>
+                                    </div>
+                                    <button onclick="speakText('${escapeJsString(item.word)}', this)" title="Nghe từ vựng" class="w-10 h-10 rounded-full bg-indigo-50 hover:bg-indigo-600 text-indigo-600 hover:text-white flex items-center justify-center shrink-0 transition cursor-pointer">
+                                        <i data-lucide="volume-2" class="w-5 h-5"></i>
+                                    </button>
+                                </div>
+
+                                <!-- Vietnamese Meaning -->
+                                <div class="mt-3 pt-3 border-t border-slate-100">
+                                    <div onclick="this.classList.toggle('revealed')" class="font-bold text-base text-indigo-950 ${blurClass}">
+                                        ${escapeHtml(item.meaning)}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Example Box -->
+                            <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-100 space-y-1.5">
+                                <div class="flex items-start justify-between gap-2">
+                                    <p class="text-sm font-medium text-slate-800 leading-relaxed">${escapeHtml(item.exEn)}</p>
+                                    <button onclick="speakText('${escapeJsString(item.exEn)}', this)" title="Nghe câu ví dụ" class="w-7 h-7 rounded-lg bg-white border border-slate-200 hover:bg-indigo-600 hover:border-indigo-600 text-slate-600 hover:text-white flex items-center justify-center shrink-0 transition cursor-pointer">
+                                        <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                                <p onclick="this.classList.toggle('revealed')" class="text-xs text-slate-500 leading-relaxed ${blurClass}">${escapeHtml(item.exVi)}</p>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            renderPagination(totalPages);
+            lucide.createIcons();
+        }
+
+        function renderPagination(totalPages) {
+            const container = document.getElementById('pagination-buttons');
+            if (totalPages <= 1) {
+                container.innerHTML = '';
+                return;
+            }
+
+            let html = '';
+            // Prev button
+            html += `<button onclick="goToPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none">Trước</button>`;
+
+            // Page numbers
+            const maxVisible = 5;
+            let startPage = Math.max(1, currentPage - Math.floor(maxVisible / 2));
+            let endPage = Math.min(totalPages, startPage + maxVisible - 1);
+            if (endPage - startPage + 1 < maxVisible) {
+                startPage = Math.max(1, endPage - maxVisible + 1);
+            }
+
+            for (let p = startPage; p <= endPage; p++) {
+                const activeCls = p === currentPage
+                    ? 'bg-indigo-600 text-white border-indigo-600'
+                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50';
+                html += `<button onclick="goToPage(${p})" class="w-9 h-9 rounded-lg border text-sm font-semibold ${activeCls}">${p}</button>`;
+            }
+
+            // Next button
+            html += `<button onclick="goToPage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none">Sau</button>`;
+
+            container.innerHTML = html;
+        }
+
+        // ============================================================================
+        // 6. USER INTERACTIONS (VIEW MODES, BLUR, LEARNED, FAVORITE, EXPORT)
+        // ============================================================================
+        function setViewMode(mode) {
+            viewMode = mode;
+            const tableBtn = document.getElementById('view-table-btn');
+            const gridBtn = document.getElementById('view-grid-btn');
+
+            if (mode === 'table') {
+                tableBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-indigo-600 shadow-xs transition cursor-pointer';
+                gridBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+            } else {
+                gridBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-indigo-600 shadow-xs transition cursor-pointer';
+                tableBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+            }
+            renderVocabulary();
+        }
+
+        function toggleHideMeaning() {
+            hideMeaningMode = !hideMeaningMode;
+            const btn = document.getElementById('toggle-blur-btn');
+            const text = document.getElementById('blur-text');
+            const hint = document.getElementById('blur-hint');
+
+            if (hideMeaningMode) {
+                btn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 text-xs sm:text-sm font-semibold transition cursor-pointer';
+                text.textContent = 'Đang ẩn nghĩa (Tự kiểm tra)';
+                hint.classList.remove('hidden');
+            } else {
+                btn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-medium transition cursor-pointer';
+                text.textContent = 'Ẩn nghĩa tiếng Việt';
+                hint.classList.add('hidden');
+            }
+            renderVocabulary();
+        }
+
+        function toggleLearned(id) {
+            if (learnedIds.has(id)) {
+                learnedIds.delete(id);
+            } else {
+                learnedIds.add(id);
+            }
+            saveUserFlagsToStorage();
+            updateCountsAndProgress();
+            renderVocabulary();
+        }
+
+        function toggleFavorite(id) {
+            if (favoriteIds.has(id)) {
+                favoriteIds.delete(id);
+            } else {
+                favoriteIds.add(id);
+            }
+            saveUserFlagsToStorage();
+            renderVocabulary();
+        }
+
+        function updateCountsAndProgress() {
+            const total = vocabularyList.length;
+            const learnedCount = [...learnedIds].filter(id => vocabularyList.some(v => v.id === id)).length;
+            const percent = total > 0 ? Math.round((learnedCount / total) * 100) : 0;
+
+            document.getElementById('progress-text').textContent = `${learnedCount} / ${total} (${percent}%)`;
+            document.getElementById('progress-bar').style.width = `${percent}%`;
+            renderLevelTabLabels();
+        }
+
+        // Export filtered or full list to UTF-8 BOM CSV for Excel
+        function exportToCSV() {
+            const dataToExport = filteredList.length > 0 ? filteredList : vocabularyList;
+            const headers = ['STT', 'Từ vựng', 'Loại từ', 'Phiên âm IPA', 'Nghĩa tiếng Việt', 'Cấp độ', 'Chủ đề', 'Ví dụ tiếng Anh', 'Dịch nghĩa ví dụ', 'Trạng thái'];
+
+            const rows = dataToExport.map((item, idx) => {
+                const status = learnedIds.has(item.id) ? 'Đã thuộc' : 'Chưa thuộc';
+                return [
+                    idx + 1,
+                    item.word,
+                    item.pos,
+                    item.ipa,
+                    item.meaning,
+                    `Cấp độ ${item.level}`,
+                    item.topic,
+                    item.exEn,
+                    item.exVi,
+                    status
+                ].map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',');
+            });
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `TuVungGiaoTiep_${dataToExport.length}Tu.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast(`Đã xuất ${dataToExport.length} từ vựng ra file CSV (mở được bằng Excel)!`, 'success');
+        }
+
+        // ============================================================================
+        // 7. GEMINI API INTEGRATION - UNLIMITED VOCABULARY EXPANSION TO 5000 WORDS
+        // ============================================================================
+        function openAiModal() {
+            const levelSelect = document.getElementById('ai-level-select');
+            if (currentLevel !== 'ALL') {
+                levelSelect.value = currentLevel;
+            }
+            document.getElementById('ai-modal').classList.remove('hidden');
+        }
+
+        function closeAiModal() {
+            document.getElementById('ai-modal').classList.add('hidden');
+        }
+
+        function setAiTopic(topic) {
+            document.getElementById('ai-topic-input').value = topic;
+        }
+
+        async function fetchWithRetry(url, options, maxRetries = 3) {
+            let delay = 1000;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) {
+                        throw new Error(`HTTP error ${response.status}`);
+                    }
+                    return await response.json();
+                } catch (err) {
+                    if (attempt === maxRetries) throw err;
+                    await new Promise(res => setTimeout(res, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        async function generateMoreVocabulary() {
+            const level = document.getElementById('ai-level-select').value;
+            const customTopic = document.getElementById('ai-topic-input').value.trim();
+
+            const levelDescriptions = {
+                '1': 'Cấp độ 1 (Top 1000 từ giao tiếp sinh tồn & nền tảng thông dụng nhất)',
+                '2': 'Cấp độ 2 (1001-2500 từ giao tiếp đời sống, thói quen, mua sắm & cảm xúc)',
+                '3': 'Cấp độ 3 (2501-4000 từ giao tiếp công việc, văn phòng, thảo luận & xã hội)',
+                '4': 'Cấp độ 4 (4001-5000 từ giao tiếp sắc thái nâng cao, cụm động từ & thành ngữ tự nhiên)'
+            };
+
+            // Sample existing words in this level to prevent duplicates
+            const existingSample = vocabularyList
+                .filter(v => String(v.level) === level)
+                .slice(-60)
+                .map(v => v.word)
+                .join(', ');
+
+            const topicPrompt = customTopic ? `thuộc chủ đề "${customTopic}"` : 'thuộc các chủ đề giao tiếp thực tế đa dạng';
+
+            const userPrompt = `Hãy tạo chính xác 20 từ vựng hoặc cụm từ giao tiếp tiếng Anh phổ thông ${topicPrompt}, phù hợp với ${levelDescriptions[level]}.
+Yêu cầu bắt buộc:
+- Tuyệt đối KHÔNG trùng lặp với các từ đã có sau đây: [${existingSample}].
+- Từ vựng phải thực tế, người bản xứ hay dùng trong giao tiếp nói hàng ngày hoặc công việc.
+- Phiên âm IPA chuẩn Anh-Mỹ (en-US), đặt trong dấu gạch chéo /.../.
+- Nghĩa tiếng Việt tự nhiên, dễ hiểu, sát ngữ cảnh giao tiếp.
+- Câu ví dụ tiếng Anh tự nhiên kèm bản dịch tiếng Việt tương ứng.`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userPrompt }] }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "ARRAY",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                word: { type: "STRING", description: "Từ vựng hoặc cụm từ tiếng Anh" },
+                                pos: { type: "STRING", description: "Loại từ viết tắt như noun, verb, adj, adv, phrasal verb, phrase, idiom" },
+                                ipa: { type: "STRING", description: "Phiên âm IPA chuẩn Anh-Mỹ, ví dụ /ˈæk.tʃu.ə.li/" },
+                                meaning: { type: "STRING", description: "Nghĩa tiếng Việt ngắn gọn, chuẩn giao tiếp" },
+                                topic: { type: "STRING", description: "Tên chủ đề ngắn gọn bằng tiếng Việt (2-4 chữ)" },
+                                exEn: { type: "STRING", description: "Câu ví dụ giao tiếp tiếng Anh tự nhiên" },
+                                exVi: { type: "STRING", description: "Bản dịch tiếng Việt của câu ví dụ" }
+                            },
+                            required: ["word", "pos", "ipa", "meaning", "topic", "exEn", "exVi"]
+                        }
+                    }
+                }
+            };
+
+            const loadingBox = document.getElementById('ai-loading-box');
+            const submitBtn = document.getElementById('ai-submit-btn');
+            const cancelBtn = document.getElementById('ai-cancel-btn');
+
+            loadingBox.classList.remove('hidden');
+            submitBtn.disabled = true;
+            cancelBtn.disabled = true;
+            submitBtn.classList.add('opacity-50');
+
+            try {
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+                const result = await fetchWithRetry(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawText) throw new Error('Không nhận được dữ liệu từ AI');
+
+                const generatedItems = JSON.parse(rawText);
+                if (!Array.isArray(generatedItems) || generatedItems.length === 0) {
+                    throw new Error('Dữ liệu AI trả về không hợp lệ');
+                }
+
+                // Deduplicate against existing words
+                const existingLower = new Set(vocabularyList.map(v => v.word.toLowerCase().trim()));
+                let maxId = vocabularyList.reduce((max, item) => Math.max(max, item.id), 0);
+                let addedCount = 0;
+
+                generatedItems.forEach(item => {
+                    const cleanWord = String(item.word || '').trim();
+                    if (cleanWord && !existingLower.has(cleanWord.toLowerCase())) {
+                        maxId++;
+                        existingLower.add(cleanWord.toLowerCase());
+                        vocabularyList.push({
+                            id: maxId,
+                            word: cleanWord,
+                            pos: item.pos || 'phrase',
+                            ipa: item.ipa || '',
+                            meaning: item.meaning || '',
+                            level: String(level),
+                            topic: customTopic || item.topic || 'Giao tiếp mở rộng',
+                            exEn: item.exEn || '',
+                            exVi: item.exVi || ''
+                        });
+                        addedCount++;
+                    }
+                });
+
+                saveVocabToStorage();
+                populateTopicDropdown();
+                updateCountsAndProgress();
+
+                // Switch view to that level so user immediately sees the new words
+                setLevelFilter(String(level));
+                const totalPages = Math.ceil(filteredList.length / pageSize);
+                currentPage = totalPages;
+                renderVocabulary();
+
+                closeAiModal();
+                showToast(`Đã bổ sung thành công ${addedCount} từ vựng mới vào Cấp độ ${level}!`, 'success');
+            } catch (error) {
+                showToast('Có lỗi khi kết nối AI tạo từ vựng. Vui lòng thử lại sau giây lát.', 'error');
+            } finally {
+                loadingBox.classList.add('hidden');
+                submitBtn.disabled = false;
+                cancelBtn.disabled = false;
+                submitBtn.classList.remove('opacity-50');
+            }
+        }
+
+        // ============================================================================
+        // 8. TOAST & CONFIRMATION HELPERS
+        // ============================================================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-slate-800 text-white'
+            };
+
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2.5 transition-all duration-300 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function resetProgressConfirm() {
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+        }
+
+        function executeResetProgress() {
+            learnedIds.clear();
+            favoriteIds.clear();
+            saveUserFlagsToStorage();
+            updateCountsAndProgress();
+            renderVocabulary();
+            closeConfirmModal();
+            showToast('Đã đặt lại toàn bộ trạng thái học tập.', 'info');
+        }
+    </script>
+</body>
+</html>
